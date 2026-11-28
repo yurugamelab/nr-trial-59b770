@@ -63,7 +63,12 @@ button{font-family:inherit;color:inherit;border:0;cursor:pointer}
 .node.current{box-shadow:0 0 0 3px var(--pink-d),0 6px 0 rgba(240,120,154,.3);animation:npulse 1s infinite alternate}
 @keyframes npulse{to{transform:scale(1.03)}}.node.current small{color:var(--pink-d)}
 .node.cleared small{color:var(--mint-d)}.node.locked{background:#ece6ea;color:#a597a0}
-#sugoDone{font-size:16px;font-weight:900;color:var(--pink-d)}
+#sugoDone{font-size:16px;font-weight:900;color:var(--pink-d);background:#fff;border-radius:999px;padding:8px 18px;box-shadow:0 4px 0 rgba(150,120,140,.18)}
+#award{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:rgba(255,240,245,.6);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);z-index:40}
+.awardCard{width:min(84vw,330px);background:#fffdf6;border:8px double #d9a441;border-radius:14px;padding:22px 16px;text-align:center;color:#5b4650;box-shadow:0 10px 30px rgba(120,80,100,.25)}
+.awardCard .t{font-size:30px;font-weight:900;letter-spacing:.3em;color:#b07a1e}.awardCard .me{display:flex;justify-content:center;gap:4px;margin:8px 0}.awardCard .me svg{width:56px;height:56px}
+.awardCard .to{font-size:18px;font-weight:900}.awardCard .body{margin:12px 0;font-size:15px;line-height:1.8;font-weight:700}.awardCard .body b{color:#e0708f}
+.awardCard .faces svg{width:40px;height:40px}.awardCard .date{margin-top:10px;font-size:13px}.awardCard .sign{margin-top:6px;font-size:13px;font-weight:800}
 .vsCard{width:min(90vw,380px);background:#fff;border-radius:30px;padding:20px 18px;box-shadow:var(--shadow);display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center}
 #vsFace svg{width:110px;height:110px}#vsName{margin:0;font-size:28px;font-weight:900}#vsTrait{font-size:13px;font-weight:800;color:var(--ink-s)}
 #vsLine{font-size:18px;font-weight:900;color:var(--pink-d)}
@@ -271,11 +276,23 @@ button{font-family:inherit;color:inherit;border:0;cursor:pointer}
     </div>
   </div>
 
+  <div id="award" class="layer hidden">
+    <div class="awardCard">
+      <div class="t">賞状</div>
+      <div class="me" id="awardMe"></div>
+      <div class="to">あなた どの</div>
+      <div class="body">あなたは 個性ゆたかな<br>5匹のライバル猫に ぜんぶ勝ち<br>みごと <b>チャレンジを完走</b> しました<br>ここに その健闘をたたえます</div>
+      <div class="faces" id="awardFaces"></div>
+      <div class="date" id="awardDate"></div>
+      <div class="sign">ねこ協会 会長 ボス猫 🐾</div>
+    </div>
+    <button class="btn ghost sm" id="awardClose" style="width:auto">とじる</button>
+  </div>
   <div id="sugo" class="layer hidden">
     <h2>チャレンジ</h2>
     <p class="sugoLead">5匹の猫に勝って、チャレンジを完走しよう</p>
     <div id="sugoList"></div>
-    <div id="sugoDone" class="hidden">🎉 ぜんぶの猫に勝った！</div>
+    <button id="sugoDone" class="hidden">🎉 ぜんぶの猫に勝った！ 賞状を見る</button>
     <button class="btn ghost sm" id="sugoBack" style="width:auto">タイトルへ</button>
   </div>
 
@@ -698,6 +715,16 @@ function openVs(i) {
 function renderVsMe() {
   const o = OPPONENTS[S.vsIdx]; const k = autoSkin(o.skin);
   $('vsMe').innerHTML = catFaceSVG(k) + `<span>あなたの猫：<b>${SKINS[k].name}</b></span>`;
+}
+
+/* ---- 完走の賞状（全員に勝ったとき・マップからいつでも見られる） ---- */
+function openAward() {
+  hide('sugo'); hide('result'); show('award'); S.mode = 'award';
+  $('awardMe').innerHTML = catFaceSVG('white') + catFaceSVG('black');
+  $('awardFaces').innerHTML = OPPONENTS.map((o) => catFaceSVG(o.skin)).join('');
+  const d = new Date(store.get('sugoDoneAt', Date.now()));
+  $('awardDate').textContent = `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日`;
+  Snd.sfx.win();
 }
 
 /* ---- Web版: すごろくの紹介 ---- */
@@ -1437,7 +1464,7 @@ function showResult() {
     $('toTitleBtn').textContent = 'チャレンジへ';
     if (win) {
       S.sugoLoss[S.opp] = 0;
-      if (!isCleared(S.opp)) store.set('sugoCleared', sugoCleared().concat(o.id));
+      if (!isCleared(S.opp)) { store.set('sugoCleared', sugoCleared().concat(o.id)); if (nextOpp() === -1) { store.set('sugoDoneAt', Date.now()); S.awardPending = true; } }
       $('retryBtn').textContent = nextOpp() === -1 ? 'チャレンジへ' : 'つぎの相手へ';
     } else { S.sugoLoss[S.opp] = (S.sugoLoss[S.opp] || 0) + 1; $('retryBtn').textContent = 'もう一回にゃ'; }
   }
@@ -1474,7 +1501,7 @@ function startGame(opts = {}) {
   if (CFG.startFamily) [[1, 1], [1, 2], [1, 3], [1, 4], [2, 1], [3, 1], [4, 1], [4, 2], [2, 4], [4, 4]].forEach(([r, c], i) => schedule(0.9 + i * 0.12, () => spawnCat(S.cpu, r, c, 2.4))); // 大家族: 最初から相手だけ10匹多い
   if (CFG.startCorners) [[0, 0], [N - 1, N - 1], [0, N - 1], [N - 1, 0]].slice(0, CFG.startCorners === true ? 4 : CFG.startCorners).forEach(([r, c], i) => schedule(0.9 + i * 0.18, () => spawnCat(S.cpu, r, c, 2.4))); // ボス猫は最初から角を4つ持っている
   setReserve(innerHeight > innerWidth ? 150 : 84, innerHeight > innerWidth ? 175 : 96);
-  hide('title'); hide('howto'); hide('pick'); hide('result'); hide('pauseMenu'); hide('sugo'); hide('vs'); hide('sugoPreview'); show('hud');
+  hide('title'); hide('howto'); hide('pick'); hide('result'); hide('pauseMenu'); hide('sugo'); hide('vs'); hide('sugoPreview'); hide('award'); show('hud');
   $('youW').classList.remove('hidden'); $('youB').classList.add('hidden'); paintFaces();
   counts(); updateHudTurn(); updateToyUI();
   showBanner('スタート！'); Snd.sfx.start();
@@ -1489,7 +1516,7 @@ function goTitle() {
   cells.sort(() => Math.random() - 0.5);
   for (let i = 0; i < 12; i++) spawnCat(i % 2 ? BLACK : WHITE, cells[i][0], cells[i][1], 0);
   setReserve(innerHeight > innerWidth ? 160 : 150, innerHeight > innerWidth ? 350 : 120);
-  hide('hud'); hide('result'); hide('howto'); hide('pick'); hide('pauseMenu'); hide('sugo'); hide('vs'); hide('sugoPreview'); show('title');
+  hide('hud'); hide('result'); hide('howto'); hide('pick'); hide('pauseMenu'); hide('sugo'); hide('vs'); hide('sugoPreview'); hide('award'); show('title');
   $('titleBest').textContent = store.get('best', 0) > 0 ? `ベスト +${store.get('best', 0)}` : '';
   Snd.startBgm(); Snd.duck(false);
 }
@@ -1667,8 +1694,11 @@ $('pauseBtn').onclick = () => { Snd.init(); setPaused(true); };
 $('resumeBtn').onclick = () => setPaused(false);
 $('pauseTitle').onclick = () => { goTitle(); };
 $('pauseRetry').onclick = () => { startGame(); };
-$('retryBtn').onclick = () => { Snd.sfx.ui(); if (S.opp != null && S.lastWin) openMap(); else startGame(); };
-$('toTitleBtn').onclick = () => { Snd.sfx.ui(); if (S.opp != null) openMap(); else goTitle(); };
+const toMapOrAward = () => { if (S.awardPending) { S.awardPending = false; openAward(); } else openMap(); }; // 完走した直後は賞状を出す
+$('retryBtn').onclick = () => { Snd.sfx.ui(); if (S.opp != null && S.lastWin) toMapOrAward(); else startGame(); };
+$('toTitleBtn').onclick = () => { Snd.sfx.ui(); if (S.opp != null) toMapOrAward(); else goTitle(); };
+$('sugoDone').onclick = () => { Snd.sfx.ui(); openAward(); };
+$('awardClose').onclick = () => { Snd.sfx.ui(); hide('award'); openMap(); };
 function syncSoundBtns() { const m = Snd.isMuted(); document.querySelectorAll('.soundBtn').forEach((b) => { b.textContent = m ? '🔇' : '🔊'; }); }
 document.querySelectorAll('.soundBtn').forEach((b) => b.onclick = () => { Snd.init(); Snd.setMuted(!Snd.isMuted()); syncSoundBtns(); });
 $('shareBtn').onclick = shareResult;
