@@ -1548,7 +1548,6 @@ function showResult() {
   $('retryBtn').textContent = 'もう一度遊ぶ'; $('toTitleBtn').textContent = 'タイトルへ';
   if (S.opp != null) {
     const o = OPPONENTS[S.opp];
-    $('toTitleBtn').textContent = 'チャレンジへ';
     if (win) {
       S.sugoLoss[S.opp] = 0;
       if (!isCleared(S.opp)) { store.set('sugoCleared', sugoCleared().concat(o.id)); if (nextOpp() === -1) { store.set('sugoDoneAt', Date.now()); S.awardPending = true; } }
@@ -1833,7 +1832,7 @@ $('pauseTitle').onclick = () => { goTitle(); };
 $('pauseRetry').onclick = () => { startGame(); };
 const toMapOrAward = () => { if (S.awardPending) { S.awardPending = false; openAward(); } else openMap(); }; // 完走した直後は賞状を出す
 $('retryBtn').onclick = () => { Snd.sfx.ui(); if (S.opp != null && S.lastWin) toMapOrAward(); else startGame(); };
-$('toTitleBtn').onclick = () => { Snd.sfx.ui(); if (S.opp != null) toMapOrAward(); else goTitle(); };
+$('toTitleBtn').onclick = () => { Snd.sfx.ui(); if (S.awardPending) { S.awardPending = false; openAward(); } else goTitle(); }; // チャレンジでも「タイトルへ」（完走直後だけ先に賞状）
 $('sugoDone').onclick = () => { Snd.sfx.ui(); openAward(); };
 $('awardClose').onclick = () => { Snd.sfx.ui(); hide('award'); openMap(); };
 function syncSoundBtns() { const m = Snd.isMuted(); document.querySelectorAll('.soundBtn').forEach((b) => { b.textContent = m ? '🔇' : '🔊'; }); }
