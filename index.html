@@ -49,7 +49,10 @@ button{font-family:inherit;color:inherit;border:0;cursor:pointer}
 .btn.locked small{font-size:11.5px;font-weight:800;margin-top:3px;color:#b58ca0}
 #btnTwo{display:flex;flex-direction:column;align-items:center;line-height:1.2}#btnTwo small{display:block}
 #btnSugo{display:flex;flex-direction:column;align-items:center;line-height:1.2}#btnSugo small{display:block;font-size:12px;font-weight:800;margin-top:4px;opacity:.85}
-#tapStart{font-size:18px;font-weight:900;color:var(--pink-d);animation:tapBlink 1.4s ease-in-out infinite}@keyframes tapBlink{50%{opacity:.35}}
+#tapLayer{position:absolute;inset:0;z-index:45;display:flex;align-items:flex-end;justify-content:center;padding-bottom:calc(env(safe-area-inset-bottom) + 18vh);background:transparent;pointer-events:auto}
+#title.tapWait .titleBottom{visibility:hidden}
+#tapStart{font-size:20px;font-weight:900;color:#fff;background:rgba(224,112,143,.55);padding:12px 26px;border-radius:999px;animation:tapBlink 1.4s ease-in-out infinite}@keyframes tapBlink{50%{opacity:.45}}
+#tapLayer.hidden{display:none}
 .limited{background:#fff;border-radius:14px;padding:7px 14px;font-size:12.5px;font-weight:700;color:var(--ink);box-shadow:0 3px 0 rgba(150,120,140,.15);text-align:center;line-height:1.5}
 .limited b{color:var(--pink-d)}
 .credit{font-size:11px;color:var(--ink-s);font-weight:700}
@@ -333,7 +336,8 @@ button{font-family:inherit;color:inherit;border:0;cursor:pointer}
   <div id="toast"></div>
   <div id="banner"></div>
   <div id="bigCount"></div>
-  <div id="loading" class="layer"><div style="font-size:26px;font-weight:900">白猫vs黒猫リバーシ</div><div class="bar"><i id="loadBar"></i></div><div id="loadMsg">ねこをよんでいます…</div><div id="tapStart" class="hidden">画面をタップしてスタート</div></div>
+  <div id="loading" class="layer"><div style="font-size:26px;font-weight:900">白猫vs黒猫リバーシ</div><div class="bar"><i id="loadBar"></i></div><div id="loadMsg">ねこをよんでいます…</div></div>
+  <div id="tapLayer" class="hidden"><div id="tapStart">画面をタップしてスタート</div></div>
 </div>
 <script>void ('Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation'),
 /**
@@ -2044,9 +2048,9 @@ async function boot() {
   } catch (e) { $('loadMsg').textContent = '読み込みに失敗しました: ' + e.message; console.error(e); return; }
   syncSoundBtns();
   // 画面タップでスタート（音を鳴らせるようにする合図にもなる）
-  $('loadBar').parentNode.classList.add('hidden'); $('loadMsg').classList.add('hidden'); $('tapStart').classList.remove('hidden');
-  goTitle(); show('loading');
-  $('loading').addEventListener('pointerup', () => { Snd.init(); Snd.startBgm(); Snd.sfx.ui(); hide('loading'); }, { once: true });
+  // タイトル画面の上に半透明で「画面をタップしてスタート」を重ねる（タイトルの猫は見えたまま）
+  hide('loading'); goTitle(); show('tapLayer'); $('title').classList.add('tapWait'); // ボタンは隠して、ロゴと猫は見せる
+  $('tapLayer').addEventListener('pointerup', () => { Snd.init(); Snd.startBgm(); Snd.sfx.ui(); hide('tapLayer'); $('title').classList.remove('tapWait'); }, { once: true });
 }
 requestAnimationFrame(tick);
 boot();
