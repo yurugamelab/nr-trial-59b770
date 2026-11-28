@@ -636,7 +636,7 @@ const OPPONENTS = [
   { id: 'daikazoku', skin: 'hachiware', name: '大家族',       line: 'うちは家族が多いのよ',     trait: '最初から10匹で始まる',
     cfg: { startFamily: true, cpuRandom: 0.2 } },
   { id: 'boss', skin: 'sabi',          name: 'ボス猫',       line: 'この町の角はおれのもの',   trait: '角と辺を狙う最強の猫',
-    cfg: { cpuRandom: 0.05, cornerBonus: 12, edgeBonus: 3, turnTime: 8, comeback: 0.5, cpuToyP: 0.5, startCorners: true, oppScale: 1.3 } },
+    cfg: { cpuRandom: 0.15, cornerBonus: 9, edgeBonus: 2, comeback: 1.5, cpuToyP: 0.5, startCorners: 4, oppScale: 1.3, napP: 0.12 } },
 ];
 
 /** 今の対戦の設定（相手で変わる）。フリー対戦はこの初期値 */
@@ -1352,9 +1352,9 @@ function startTurn(color) {
   }
   else { showBanner(sideName(S.cpu) + 'の番', SKINS[S.skin[color]].light ? 'sm wt' : 'sm bt', 1.1); Snd.sfx.meow(0.78, 0.25); }
 }
-function doPass(color) {
+function doPass(color, msg) {
   S.passes++;
-  showToast(color === S.me ? 'あなたは置けないので パス にゃ〜' : sideName(S.cpu) + 'はパス にゃ〜', 1.6); Snd.sfx.pass();
+  showToast(msg || (color === S.me ? 'あなたは置けないので パス にゃ〜' : sideName(S.cpu) + 'はパス にゃ〜'), 1.6); Snd.sfx.pass();
   if (S.passes >= 4) { beginEnding(); return; } // 白黒とも2回ずつ続けてパスしたら終わり
   S.phase = 'gap'; S.gapT = 1.0; S.nextTurn = other(color);
 }
@@ -1794,6 +1794,7 @@ function simulate(dt) {
       if (S.time >= S.cpuAt || S.timeLeft <= 0) {
         S.rescueWait = false;
         const mv = cpuPickMove(validMoves(S.cpu));
+        if (mv && CFG.napP && Math.random() < CFG.napP) { doPass(S.cpu, sideName(S.cpu) + 'は油断して うたた寝中…'); return; } // ボス: ときどき油断して置かない
         if (mv) { S.cpuPend = { r: mv.r, c: mv.c, t0: S.time }; Snd.sfx.select(); } else if (S.timeLeft <= 0 || !walkerList().length) doPass(S.cpu); else S.cpuAt = S.time + 0.3;
       }
     }
