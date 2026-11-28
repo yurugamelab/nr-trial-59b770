@@ -1292,7 +1292,7 @@ function afterBoardChange() {
 function startTurn(color) {
   S.phase = 'turn'; S.turn = color; S.turnMax = color === S.me ? CFG.turnTime : TURN_TIME; S.timeLeft = S.turnMax; clearSel(); S.noMoveT = 0; S.turnNo++; S.rescueTries = 0; S.rescueWait = false;
   const moves = validMoves(color);
-  if (!moves.length) { if (S.moveEnabled && rescue(color)) { S.rescueWait = true; S.rescueTries = 1; } else { doPass(color); return; } }
+  if (!moves.length && S.moveEnabled && rescue(color)) { S.rescueWait = true; S.rescueTries = 1; } // 置けなくてもすぐパスにせず、歩いている猫を待ってから判定する
   if (color === S.cpu) {
     S.cpuAt = S.time + rnd(1.3, 2.6);
     S.cpuToyAt = (Math.random() < CFG.cpuToyP) ? S.time + rnd(0.3, 1.0) : -1;
@@ -1308,7 +1308,7 @@ function startTurn(color) {
 function doPass(color) {
   S.passes++;
   showToast(color === S.me ? 'あなたは置けないので パス にゃ〜' : sideName(S.cpu) + 'はパス にゃ〜', 1.6); Snd.sfx.pass();
-  if (S.passes >= 12) { beginEnding(); return; } // 猫が動いて置ける場所ができるのを少し待つ
+  if (S.passes >= 4) { beginEnding(); return; } // 白黒とも2回ずつ続けてパスしたら終わり
   S.phase = 'gap'; S.gapT = 1.0; S.nextTurn = other(color);
 }
 function place(color, r, c) {
@@ -1707,11 +1707,12 @@ function simulate(dt) {
       S.rescueWait = false;
       if (!validMoves(S.turn).length) {
         if (S.rescueTries < 3 && rescue(S.turn)) { S.rescueWait = true; S.rescueTries++; }
-        else { doPass(S.turn); return; }
+        else if (!walkerList().length) { doPass(S.turn); return; }
       } else if (S.turn === S.cpu) S.cpuAt = Math.max(S.cpuAt, S.time + rnd(0.6, 1.2));
     }
     S.timeLeft -= dt;
     S.noMoveT += dt;
+    if (walkerList().length) S.noMoveT = 0; // 歩いている猫がいるあいだはパスにしない
     if (S.noMoveT > 0.5 && !S.rescueWait) {
       S.noMoveT = 0;
       if (!S.sel && !validMoves(S.turn).length) {
@@ -1733,7 +1734,7 @@ function simulate(dt) {
       if (S.time >= S.cpuAt || S.timeLeft <= 0) {
         S.rescueWait = false;
         const mv = cpuPickMove(validMoves(S.cpu));
-        if (mv) place(S.cpu, mv.r, mv.c); else doPass(S.cpu);
+        if (mv) place(S.cpu, mv.r, mv.c); else if (S.timeLeft <= 0 || !walkerList().length) doPass(S.cpu); else S.cpuAt = S.time + 0.3;
       }
     }
   } else if (S.phase === 'reveal') {
