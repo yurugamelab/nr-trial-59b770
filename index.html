@@ -880,6 +880,7 @@ const APP_URL = ''; // アプリ版ストアURL（公開後に設定）
 const FOLLOW_URL = 'https://x.com/Yurugamelab';
 const GAME_URL = 'https://yurugamelab.github.io/white-black-cat-reversi/';
 const TURN_TIME = 10;        // 1手の制限時間（秒）
+const TWO_TURN_TIME = 15;    // ふたりで遊ぶときの1手の持ち時間（秒）
 const TOY_DUR = 4.5;         // 猫じゃらしが出ている時間
 const TOY_RADIUS = 2;        // 誘導できる距離（マス）
 const TOY_STEPS = 3;
@@ -1564,7 +1565,7 @@ function afterBoardChange() {
 function startTurn(color) {
   if (S.two) { S.me = color; S.cpu = other(color); } // ふたりで遊ぶ: 置く番の人が「あなた」
   S.cpuPend = null; cpuRing.visible = false;
-  S.phase = 'turn'; S.turn = color; S.turnMax = color === S.me ? (S.firstGame ? FIRST_TURN_TIME : CFG.turnTime) : TURN_TIME; S.timeLeft = S.turnMax; clearSel(); S.noMoveT = 0; S.turnNo++; S.rescueTries = 0; S.rescueWait = false;
+  S.phase = 'turn'; S.turn = color; S.turnMax = S.two ? TWO_TURN_TIME : color === S.me ? (S.firstGame ? FIRST_TURN_TIME : CFG.turnTime) : TURN_TIME; S.timeLeft = S.turnMax; clearSel(); S.noMoveT = 0; S.turnNo++; S.rescueTries = 0; S.rescueWait = false;
   const moves = validMoves(color);
   if (!moves.length && S.moveEnabled && rescue(color)) { S.rescueWait = true; S.rescueTries = 1; } // 置けなくてもすぐパスにせず、歩いている猫を待ってから判定する
   if (color === S.cpu) {
