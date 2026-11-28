@@ -47,6 +47,7 @@ button{font-family:inherit;color:inherit;border:0;cursor:pointer}
 #titleBest{font-weight:800;color:var(--pink-d);height:22px}
 .btn.locked{background:#ece6ea;color:#a597a0;box-shadow:0 4px 0 rgba(150,120,140,.18);display:flex;flex-direction:column;align-items:center;line-height:1.2;padding:10px 18px}
 .btn.locked small{font-size:11.5px;font-weight:800;margin-top:3px;color:#b58ca0}
+#btnTwo{display:flex;flex-direction:column;align-items:center;line-height:1.2}#btnTwo small{display:block}
 #btnSugo{display:flex;flex-direction:column;align-items:center;line-height:1.2}#btnSugo small{display:block;font-size:12px;font-weight:800;margin-top:4px;opacity:.85}
 #tapStart{font-size:18px;font-weight:900;color:var(--pink-d);animation:tapBlink 1.4s ease-in-out infinite}@keyframes tapBlink{50%{opacity:.35}}
 .limited{background:#fff;border-radius:14px;padding:7px 14px;font-size:12.5px;font-weight:700;color:var(--ink);box-shadow:0 3px 0 rgba(150,120,140,.15);text-align:center;line-height:1.5}
@@ -151,7 +152,7 @@ button{font-family:inherit;color:inherit;border:0;cursor:pointer}
 #banner.sm{top:calc(env(safe-area-inset-top) + 150px);font-size:clamp(26px,7.5vw,40px)}
 #banner.sm.me{color:#fff;text-shadow:0 3px 0 var(--pink-d),2px 3px 0 var(--pink-d),-2px 3px 0 var(--pink-d),0 8px 16px rgba(160,80,110,.3)}
 #banner.sm.wt{color:#fff;text-shadow:0 3px 0 #b9a7b2,2px 3px 0 #b9a7b2,-2px 3px 0 #b9a7b2,0 8px 16px rgba(80,60,80,.3)}
-#banner.sm.bt{color:#3d3746;text-shadow:0 3px 0 #fff,2px 3px 0 #fff,-2px 3px 0 #fff,0 8px 16px rgba(60,40,80,.3)}
+#banner.sm.bt{color:#3d3746;text-shadow:3px 0 0 #fff,-3px 0 0 #fff,0 3px 0 #fff,0 -3px 0 #fff,2px 2px 0 #fff,-2px 2px 0 #fff,2px -2px 0 #fff,-2px -2px 0 #fff,0 5px 0 #fff,0 0 18px rgba(255,255,255,.9)} /* 夜の舞台でも読めるよう白でふちどり */
 #banner.sm.cpu{color:#fff;text-shadow:0 3px 0 #5b4d9a,2px 3px 0 #5b4d9a,-2px 3px 0 #5b4d9a,0 8px 16px rgba(60,40,120,.35)}
 #bigCount{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);font-size:clamp(120px,38vw,200px);font-weight:900;color:rgba(255,61,102,.5);text-shadow:0 0 0 #fff,0 6px 0 rgba(255,255,255,.5);pointer-events:none;opacity:0;z-index:14}
 #bigCount.on{opacity:1}
@@ -208,8 +209,8 @@ button{font-family:inherit;color:inherit;border:0;cursor:pointer}
     </div>
     <div class="titleBottom">
       <div id="titleBest"></div>
-      <button class="btn" id="btnStart">はじめる</button>
-      <button class="btn ghost hidden" id="btnTwo">ふたりで遊ぶ</button>
+      <button class="btn" id="btnStart">ひとりで遊ぶ</button>
+      <button class="btn ghost locked" id="btnTwo"><span id="twoLabel">🔒 ふたりで遊ぶ</span><small id="twoSub">アプリ版で遊べるよ</small></button>
       <button class="btn ghost locked" id="btnSugo"><span id="sugoLabel">🔒 チャレンジモード</span><small id="sugoSub">5匹のライバルに挑戦！</small></button>
       <button class="btn ghost" id="btnHow">あそびかた</button>
       <div class="limited" id="limited">🎁 <b>期間限定・無料公開中</b><br>アプリ版（300円）は近日公開予定</div>
@@ -1791,7 +1792,7 @@ function renderHowto() {
   $('howNext').textContent = howtoPage === 2 ? (howtoThenPlay ? 'あそぶ！' : 'とじる') : 'つぎへ';
 }
 $('btnStart').onclick = startFlow;
-$('btnTwo').onclick = () => { Snd.init(); Snd.sfx.ui(); startGame({ two: true, opp: null }); };
+$('btnTwo').onclick = () => { Snd.init(); if (!APP) { Snd.sfx.cancel(); return; } Snd.sfx.ui(); startGame({ two: true, opp: null }); }; // Web版はグレーで押せない
 $('btnSugo').onclick = () => { Snd.init(); Snd.sfx.ui(); if (APP) openMap(); else openSugoPreview(); };
 $('pvClose').onclick = () => { Snd.sfx.ui(); hide('sugoPreview'); };
 $('sugoBack').onclick = () => { Snd.sfx.ui(); goTitle(); };
@@ -1799,7 +1800,7 @@ $('vsBack').onclick = () => { Snd.sfx.ui(); openMap(); };
 $('vsChange').onclick = () => { Snd.sfx.ui(); S.pickFor = 'vs'; openPick(); };
 $('vsGo').onclick = () => { Snd.sfx.ui(); hide('vs'); startGame({ opp: S.vsIdx }); };
 $('pickBack').onclick = () => { Snd.sfx.ui(); if (S.pickFor === 'vs') { hide('pick'); openVs(S.vsIdx); } else goTitle(); };
-if (APP) { show('btnTwo'); $('sugoLabel').textContent = 'チャレンジモード'; $('btnSugo').classList.remove('locked'); hide('limited'); hide('appBtn'); }
+if (APP) { $('twoLabel').textContent = 'ふたりで遊ぶ'; hide('twoSub'); $('btnTwo').classList.remove('locked'); $('sugoLabel').textContent = 'チャレンジモード'; $('btnSugo').classList.remove('locked'); hide('limited'); hide('appBtn'); }
 $('btnHow').onclick = () => { Snd.init(); Snd.sfx.ui(); openHowto(false); };
 $('howNext').onclick = () => {
   Snd.sfx.ui();
